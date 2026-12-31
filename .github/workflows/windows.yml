@@ -1,0 +1,20 @@
+name: Windows checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Self-test on Windows PowerShell
+        shell: powershell
+        run: .\RigCheck.ps1 -SelfTest
+      - name: Generate local report
+        shell: powershell
+        run: |
+          .\RigCheck.ps1 -NoOpen -OutputDirectory "${{ runner.temp }}\RigCheck"
+          $files = @(Get-ChildItem "${{ runner.temp }}\RigCheck")
+          if ($files.Count -ne 2) { throw 'Expected two report files' }
+          $report = Get-Content ($files | Where-Object Extension -eq '.json').FullName -Raw | ConvertFrom-Json
+          if ($report.sections.Count -ne 8) { throw 'Missing sections' }
